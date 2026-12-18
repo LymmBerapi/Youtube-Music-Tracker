@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>YouTube Music Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <style>
+    /* ==========================================================================
+       Design System Tokens (UI UX Pro Max - Dark Mode OLED / Music Streaming)
+       ========================================================================== */
+    :root {
+      --bg-base: #080912;
+      --bg-surface: rgba(18, 20, 38, 0.72);
+      --bg-surface-elevated: rgba(25, 28, 54, 0.88);
+      --bg-surface-hover: rgba(38, 42, 78, 0.55);
+      --bg-surface-active: rgba(48, 54, 100, 0.7);
+      
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-card: rgba(129, 140, 248, 0.18);
+      --border-hover: rgba(129, 140, 248, 0.38);
+      --border-accent: rgba(34, 197, 94, 0.4);
+
+      --tx-primary: #f8fafc;
+      --tx-secondary: #94a3b8;
+      --tx-muted: #64748b;
+
+      --brand-green: #22c55e;
+      --brand-green-light: #4ade80;
+      --brand-green-glow: rgba(34, 197, 94, 0.35);
+
+      --accent-indigo: #6366f1;
+      --accent-indigo-light: #818cf8;
+      --accent-violet: #8b5cf6;
+      --accent-purple: #a855f7;
+      --accent-sky: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-danger: #ef4444;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 22px;
+      --radius-pill: 9999px;
+
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+      --shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-subtle);
+      --shadow-elevated: 0 20px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      --shadow-glow: 0 0 32px var(--brand-green-glow);
+    }
+
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--tx-primary);
+      background-color: var(--bg-base);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Poppins", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Ambient Background Mesh & Dynamic Orbs */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.42;
+      animation: floatOrb 22s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 580px;
+      height: 580px;
+      background: radial-gradient(circle, #4338ca 0%, rgba(67, 56, 202, 0) 70%);
+      top: -180px;
+      left: -120px;
+    }
+    .orb-2 {
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, #16a34a 0%, rgba(22, 163, 74, 0) 70%);
+      bottom: -160px;
+      right: -100px;
+      opacity: 0.28;
+      animation-delay: -11s;
+    }
+    .orb-3 {
+      width: 440px;
+      height: 440px;
+      background: radial-gradient(circle, #8b5cf6 0%, rgba(139, 92, 246, 0) 70%);
+      top: 40%;
+      left: 35%;
+      opacity: 0.18;
+      animation-duration: 28s;
+      animation-delay: -6s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(60px, 35px) scale(1.1); }
+      100% { transform: translate(-30px, 55px) scale(0.95); }
+    }
+
+    /* Layout Wrapper */
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 36px 24px 80px;
+    }
+
+    /* Standardized Lucide-style SVG Icons */
+    .i {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      min-width: 0;
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+    }
+    .card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--tx-secondary);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h2 .i {
+      color: var(--brand-green-light);
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ==========================================================================
+       Header Section
+       ========================================================================== */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .logo {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      color: #06210f;
+      background: linear-gradient(135deg, var(--brand-green-light), var(--accent-indigo-light));
+      box-shadow: 0 0 32px rgba(34, 197, 94, 0.45);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .logo-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 24px;
+    }
+    .logo-bar {
+      width: 4px;
+      background: #051e0e;
+      border-radius: 2px;
+      animation: soundBar 1.2s ease-in-out infinite alternate;
+    }
+    .logo-bar:nth-child(1) { height: 45%; animation-delay: 0.1s; }
+    .logo-bar:nth-child(2) { height: 100%; animation-delay: 0.35s; }
+    .logo-bar:nth-child(3) { height: 65%; animation-delay: 0.2s; }
+    .logo-bar:nth-child(4) { height: 85%; animation-delay: 0.45s; }
+    @keyframes soundBar {
+      0% { height: 25%; }
+      100% { height: 100%; }
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #ffffff 0%, #d1fae5 50%, var(--brand-green-light) 80%, var(--accent-indigo-light) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand-text .sub {
+      margin: 4px 0 0;
+      color: var(--tx-secondary);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* Live Sync Pill */
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      border-radius: var(--radius-pill);
+      color: var(--brand-green-light);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.15);
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--brand-green-light);
+      box-shadow: 0 0 10px var(--brand-green-light);
+      position: relative;
+    }
+    .live-dot::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      background: var(--brand-green);
+      opacity: 0.6;
+      animation: pulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseDot {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* ==========================================================================
+       Stats Bento Grid
+       ========================================================================== */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+      cursor: default;
+    }
+    .stat:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-hover);
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.6);
+    }
+    .stat-ico {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .stat:hover .stat-ico {
+      transform: scale(1.08);
+    }
+    
+    /* Stat themes */
+    .stat-1 .stat-ico { background: rgba(99, 102, 241, 0.16); color: var(--accent-indigo-light); }
+    .stat-2 .stat-ico { background: rgba(34, 197, 94, 0.16); color: var(--brand-green-light); }
+    .stat-3 .stat-ico { background: rgba(56, 189, 248, 0.16); color: var(--accent-sky); }
+    .stat-4 .stat-ico { background: rgba(168, 85, 247, 0.16); color: var(--accent-purple); }
+    .stat-5 .stat-ico { background: rgba(244, 63, 94, 0.16); color: var(--accent-rose); }
+
+    .stat div { min-width: 0; flex: 1; }
+    .stat span {
+      display: block;
+      color: var(--tx-secondary);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .stat b {
+      display: block;
+      font-size: 26px;
+      line-height: 1.2;
+      font-weight: 800;
+      color: var(--tx-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       Top 10 Block (Olympic Podium + Leaderboard)
+       ========================================================================== */
+    .block {
+      margin-bottom: 24px;
+    }
+
+    /* Podium Layout */
+    .podium-container {
+      margin-bottom: 24px;
+      padding-top: 12px;
+    }
+    .podium {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 20px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .pod {
+      flex: 1;
+      max-width: 270px;
+      min-width: 0;
+      text-align: center;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Medal / Crown Badge */
+    .pod-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      margin: 0 auto 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      position: relative;
+      z-index: 2;
+    }
+    .p1 .pod-badge {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #381a00;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.6);
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+    }
+    .p2 .pod-badge {
+      background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+      color: #0f172a;
+      box-shadow: 0 0 18px rgba(148, 163, 184, 0.4);
+    }
+    .p3 .pod-badge {
+      background: linear-gradient(135deg, #f97316, #b45309);
+      color: #2a0e00;
+      box-shadow: 0 0 18px rgba(217, 119, 6, 0.4);
+    }
+
+    /* Thumbnail Card */
+    .pod-thumb-wrap {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      background: #141527;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      margin-bottom: 12px;
+      border: 2px solid transparent;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+    }
+    .pod-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+    .pod-thumb-wrap:hover img {
+      transform: scale(1.08);
+    }
+
+    .p1 .pod-thumb-wrap {
+      border-color: var(--brand-green-light);
+      box-shadow: 0 0 36px rgba(74, 222, 128, 0.4);
+    }
+    .p2 .pod-thumb-wrap {
+      border-color: var(--accent-indigo-light);
+      box-shadow: 0 0 24px rgba(129, 140, 248, 0.35);
+    }
+    .p3 .pod-thumb-wrap {
+      border-color: #f59e0b;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
+    }
+
+    /* Play Button Hover Overlay */
+    .pod-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(2px);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .pod-thumb-wrap:hover .pod-overlay {
+      opacity: 1;
+    }
+    .pod-play-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      color: #080912;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      transform: scale(0.85);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pod-thumb-wrap:hover .pod-play-btn {
+      transform: scale(1);
+    }
+
+    /* Title & Meta */
+    .pod-title {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--tx-primary);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 4px;
+      transition: color 0.15s ease;
+    }
+    .pod-title:hover {
+      color: var(--brand-green-light);
+    }
+    .pod-artist {
+      display: block;
+      color: var(--tx-secondary);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 6px;
+    }
+    .pod-plays {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-green-light);
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      margin-bottom: 12px;
+    }
+
+    /* Pedestal Base */
+    .step {
+      border-radius: 14px 14px 0 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.9);
+      position: relative;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .step-num {
+      font-size: 32px;
+      line-height: 1;
+      font-weight: 900;
+      opacity: 0.95;
+    }
+    .p1 .step {
+      height: 105px;
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.85) 0%, rgba(16, 185, 129, 0.3) 100%);
+      border-top: 2px solid var(--brand-green-light);
+    }
+    .p2 .step {
+      height: 75px;
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.85) 0%, rgba(79, 70, 229, 0.3) 100%);
+      border-top: 2px solid var(--accent-indigo-light);
+    }
+    .p3 .step {
+      height: 52px;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.85) 0%, rgba(217, 119, 6, 0.3) 100%);
+      border-top: 2px solid #fbbf24;
+    }
+
+    /* Leaderboard 4-10 */
+    .leaderboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .rk {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .rk:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-hover);
+      transform: translateX(4px);
+    }
+    .rk-rank {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.06);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--tx-secondary);
+      flex-shrink: 0;
+    }
+    .rk-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .rk-title {
+      color: var(--tx-primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+    .rk:hover .rk-title {
+      color: var(--brand-green-light);
+    }
+    .rk-artist {
+      color: var(--tx-muted);
+      font-size: 11px;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+    .rk-plays {
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--brand-green-light);
+      background: rgba(34, 197, 94, 0.1);
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       Two-Column Grid (14-day Chart & Top Artists)
+       ========================================================================== */
+    .row2 {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    /* 14-Day Activity Chart */
+    .chart-container {
+      position: relative;
+      padding-top: 10px;
+    }
+    .chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 150px;
+      padding-top: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+    .chart-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      position: relative;
+      cursor: pointer;
+    }
+    .chart-bar {
+      width: 100%;
+      background: linear-gradient(180deg, var(--brand-green-light) 0%, var(--accent-indigo) 100%);
+      border-radius: 6px 6px 2px 2px;
+      min-height: 4px;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
+      transition: filter 0.2s ease, transform 0.2s ease;
+      transform-origin: bottom;
+    }
+    .chart-col:hover .chart-bar {
+      filter: brightness(1.35) drop-shadow(0 0 8px rgba(74, 222, 128, 0.6));
+      transform: scaleX(1.08);
+    }
+    .chart-bar.empty {
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: none;
+      min-height: 3px;
+    }
+
+    /* Interactive Chart Tooltip */
+    .chart-col .tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: var(--bg-surface-elevated);
+      color: var(--tx-primary);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-sm);
+      z-index: 10;
+    }
+    .chart-col .tooltip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 4px solid transparent;
+      border-top-color: var(--bg-surface-elevated);
+    }
+    .chart-col:hover .tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Date Labels */
+    .lbl {
+      display: flex;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--tx-muted);
+      margin-top: 10px;
+    }
+    .lbl span {
+      flex: 1;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Artists List */
+    .artists-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .art {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-subtle);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .art:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-hover);
+    }
+    .art-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .art-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(34, 197, 94, 0.25));
+      border: 1px solid var(--border-card);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--tx-primary);
+      flex-shrink: 0;
+    }
+    .art-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--tx-primary);
+    }
+    .art b {
+      color: var(--brand-green-light);
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      padding: 3px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       Library Section & Modern Toolbar
+       ========================================================================== */
+    .toolbar-container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Form Controls */
+    input, select, button {
+      font: inherit;
+      color: var(--tx-primary);
+      background: rgba(14, 16, 32, 0.7);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      outline: none;
+      transition: all 0.18s ease;
+    }
+    input {
+      flex: 1;
+      min-width: 200px;
+    }
+    input::placeholder {
+      color: var(--tx-muted);
+    }
+    input:focus, select:focus {
+      border-color: var(--brand-green-light);
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.18);
+      background: rgba(18, 21, 44, 0.85);
+    }
+    button, select {
+      cursor: pointer;
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    select option {
+      background-color: #121426;
+      color: #f8fafc;
+    }
+
+    /* Standard Button */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .btn:hover {
+      border-color: var(--border-hover);
+      background: var(--bg-surface-hover);
+      transform: translateY(-1px);
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Primary Accent Button (Import History) */
+    #import {
+      background: linear-gradient(90deg, #16a34a, #4f46e5, #16a34a);
+      background-size: 200% 100%;
+      color: #ffffff;
+      font-weight: 700;
+      border: 0;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.35);
+      animation: shineBtn 6s linear infinite;
+    }
+    #import:hover {
+      box-shadow: 0 0 32px rgba(74, 222, 128, 0.55);
+      transform: translateY(-1px);
+    }
+    @keyframes shineBtn {
+      to { background-position: 200% 0; }
+    }
+
+    /* Add Song Button */
+    #addBtn {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: var(--brand-green-light);
+      font-weight: 700;
+    }
+    #addBtn:hover {
+      background: rgba(34, 197, 94, 0.25);
+      border-color: var(--brand-green-light);
+    }
+
+    /* Search Wrapper with Clear Icon */
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrap .search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--tx-muted);
+      pointer-events: none;
+    }
+    .search-wrap input {
+      padding-left: 42px;
+      padding-right: 36px;
+      width: 100%;
+    }
+    .search-clear {
+      position: absolute;
+      right: 12px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--tx-muted);
+      display: none;
+      cursor: pointer;
+    }
+    .search-clear:hover {
+      color: var(--tx-primary);
+    }
+
+    /* Status Pill */
+    #status {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      color: var(--brand-green-light);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      border-radius: var(--radius-md);
+      margin-top: 8px;
+    }
+    #status.visible {
+      display: inline-flex;
+    }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(74, 222, 128, 0.2);
+      border-top-color: var(--brand-green-light);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Library Header Counts */
+    .library-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--tx-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       Song List Items
+       ========================================================================== */
+    #list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .song {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid var(--border-subtle);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .song:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+    }
+    
+    /* Thumbnail */
+    .song-thumb {
+      width: 96px;
+      height: 54px;
+      position: relative;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #141527;
+    }
+    .song-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+    .song:hover .song-thumb img {
+      transform: scale(1.08);
+    }
+    .song-duration {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Track Info */
+    .info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .info a {
+      color: var(--tx-primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 3px;
+      transition: color 0.15s ease;
+    }
+    .info a:hover {
+      color: var(--brand-green-light);
+    }
+    .info small {
+      color: var(--tx-secondary);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Language Select */
+    .lg {
+      padding: 6px 12px;
+      font-size: 12px;
+      flex-shrink: 0;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Plays Badge */
+    .plays {
+      font-weight: 800;
+      font-size: 14px;
+      min-width: 60px;
+      text-align: right;
+      color: var(--brand-green-light);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Action Buttons (Edit, Remove) */
+    .action-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      display: grid;
+      place-items: center;
+      color: var(--tx-secondary);
+      background: transparent;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+      padding: 0;
+      transition: all 0.15s ease;
+    }
+    .action-btn:hover {
+      color: var(--tx-primary);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border-subtle);
+    }
+    .action-btn[data-id]:hover {
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    /* Empty States */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--tx-secondary);
+    }
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      color: var(--tx-muted);
+      margin-bottom: 14px;
+    }
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--tx-primary);
+      font-size: 16px;
+    }
+    .empty-state p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--tx-muted);
+    }
+
+    /* ==========================================================================
+       Interactive Modals & Toasts
+       ========================================================================== */
+    /* Edit Modal Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 9999;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.active {
+      display: grid;
+      opacity: 1;
+    }
+    .modal {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: var(--shadow-elevated);
+      transform: scale(0.95);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-backdrop.active .modal {
+      transform: scale(1);
+    }
+    .modal-header {
+      margin-bottom: 18px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--tx-primary);
+    }
+    .modal-desc {
+      margin: 4px 0 0;
+      color: var(--tx-secondary);
+      font-size: 13px;
+    }
+    .modal-body {
+      margin-bottom: 22px;
+    }
+    .modal-body input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      background: var(--bg-surface-elevated);
+      color: var(--tx-primary);
+      border: 1px solid var(--border-card);
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-elevated);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .toast-undo {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--brand-green-light);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toast-undo:hover {
+      background: rgba(34, 197, 94, 0.25);
+    }
+
+    /* ==========================================================================
+       Responsive Breakpoints
+       ========================================================================== */
+    @media (max-width: 1100px) {
+      .stats {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    @media (max-width: 860px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .row2 {
+        grid-template-columns: 1fr;
+      }
+      .podium {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .pod {
+        max-width: 100%;
+      }
+      .step {
+        display: none;
+      }
+      .pod-badge {
+        margin: 0 0 8px 0;
+      }
+    }
+    @media (max-width: 600px) {
+      .wrap {
+        padding: 20px 14px 60px;
+      }
+      .stats {
+        grid-template-columns: 1fr;
+      }
+      .song {
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .song-thumb {
+        width: 80px;
+        height: 45px;
+      }
+      .bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .bar input, .bar select, .bar button {
+        width: 100%;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Blurred Radial Blobs -->
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="wrap" id="wrap" style="visibility:hidden">
+    
+    <!-- Header Section -->
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <div class="logo-bars">
+            <div class="logo-bar"></div>
+            <div class="logo-bar"></div>
+            <div class="logo-bar"></div>
+            <div class="logo-bar"></div>
+          </div>
+        </div>
+        <div class="brand-text">
+          <h1>YouTube Music Tracker</h1>
+          <p class="sub">Your personal music listening log & intelligent analytics</p>
+        </div>
+      </div>
+      <div class="header-badge" title="Actively tracking songs played on YouTube for over 30s">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Live Tracker Active</span>
+      </div>
+    </header>
+
+    <!-- Stats Cards Grid (Bento Style) -->
+    <section class="stats" aria-label="Listening statistics">
+      <div class="card stat stat-1">
+        <div class="stat-ico" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+        </div>
+        <div>
+          <span>Unique Tracks</span>
+          <b id="sSongs">0</b>
+        </div>
+      </div>
+
+      <div class="card stat stat-2">
+        <div class="stat-ico" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </div>
+        <div>
+          <span>Total Plays</span>
+          <b id="sPlays">0</b>
+        </div>
+      </div>
+
+      <div class="card stat stat-3">
+        <div class="stat-ico" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+        </div>
+        <div>
+          <span>Past 7 Days</span>
+          <b id="sWeek">0</b>
+        </div>
+      </div>
+
+      <div class="card stat stat-4">
+        <div class="stat-ico" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <span>Listening Time</span>
+          <b id="sTime">0m</b>
+        </div>
+      </div>
+
+      <div class="card stat stat-5">
+        <div class="stat-ico" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div>
+          <span>Top Artist</span>
+          <b id="sTop">-</b>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top 10 Most Played Showcase (Podium + Leaderboard) -->
+    <section class="card block" aria-label="Top 10 Most Played Songs">
+      <div class="card-header">
+        <h2>
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          Top 10 Most Played
+        </h2>
+      </div>
+      <div class="podium-container">
+        <div class="podium" id="podium"></div>
+      </div>
+      <div class="leaderboard" id="top10"></div>
+    </section>
+
+    <!-- Analytics Row (14-day Chart & Top Artists) -->
+    <div class="row2">
+      <section class="card" aria-label="14-Day Activity Chart">
+        <div class="card-header">
+          <h2>
+            <svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V7M17 16v-8"/></svg>
+            Plays (Last 14 Days)
+          </h2>
+        </div>
+        <div class="chart-container">
+          <div class="chart" id="chart" role="group" aria-label="Plays per day, last 14 days"></div>
+          <div class="lbl" id="lbl" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Top Artists">
+        <div class="card-header">
+          <h2>
+            <svg class="i" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+            Top Artists
+          </h2>
+        </div>
+        <div class="artists-list" id="artists"></div>
+      </section>
+    </div>
+
+    <!-- Song Library & Controls -->
+    <section class="card" aria-label="Song Library">
+      <div class="card-header">
+        <h2>
+          <svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          Your Library
+        </h2>
+      </div>
+
+      <div class="toolbar-container">
+        <!-- Controls Bar 1: Search, Sort, Filter, Export -->
+        <div class="bar">
+          <div class="search-wrap">
+            <svg class="i search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="q" placeholder="Search title, artist, or channel... (/ to focus)" aria-label="Search songs">
+            <button class="search-clear" id="qClear" title="Clear search" aria-label="Clear search">✕</button>
+          </div>
+          
+          <select id="sort" aria-label="Sort songs by">
+            <option value="last">Recently Played</option>
+            <option value="plays">Most Played</option>
+            <option value="first">First Added</option>
+            <option value="title">Title (A-Z)</option>
+          </select>
+
+          <select id="lang" aria-label="Filter songs by language">
+            <option value="">All Languages</option>
+            <option value="Chinese">Chinese</option>
+            <option value="Korean">Korean</option>
+            <option value="Japanese">Japanese</option>
+            <option value="Malay/Indo">Malay/Indo</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <button id="csv" class="btn" title="Export as CSV spreadsheet" aria-label="Export CSV">
+            <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>CSV</span>
+          </button>
+          
+          <button id="json" class="btn" title="Export as JSON file" aria-label="Export JSON">
+            <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>JSON</span>
+          </button>
+        </div>
+
+        <!-- Controls Bar 2: Manual Add & Import History -->
+        <div class="bar">
+          <input id="add" placeholder="Paste a YouTube video link to add manually (https://...)" aria-label="YouTube link to add">
+          <button id="addBtn" class="btn" aria-label="Add song to library">
+            <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add Track</span>
+          </button>
+          <button id="import" class="btn" aria-label="Import history from YouTube">
+            <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>Import History</span>
+          </button>
+        </div>
+
+        <!-- Dynamic Import Status Badge -->
+        <div id="status" role="status" aria-live="polite">
+          <div class="spinner"></div>
+          <span id="statusText">Starting import...</span>
+        </div>
+
+        <div class="library-subbar">
+          <span id="libCount">Loading tracks...</span>
+        </div>
+      </div>
+
+      <!-- Songs List Container -->
+      <div id="list" role="list"></div>
+    </section>
+
+  </div>
+
+  <!-- Interactive Modal for Editing Artist -->
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Edit Artist</h3>
+        <p class="modal-desc">Update the artist name associated with this track</p>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="editArtistInput" placeholder="Artist name" aria-label="Artist name">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="modalCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="modalSave" style="background:var(--brand-green);color:#041a0d;font-weight:700;">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="gsap.min.js"></script>
+  <script src="shared.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
